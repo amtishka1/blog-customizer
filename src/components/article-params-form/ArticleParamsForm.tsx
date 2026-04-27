@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import clsx from 'clsx';
 
 import { ArrowButton } from 'src/ui/arrow-button';
 import { Button } from 'src/ui/button';
@@ -6,7 +7,7 @@ import { Select } from 'src/ui/select/Select';
 import { RadioGroup } from 'src/ui/radio-group';
 import { Text } from 'src/ui/text';
 import { Separator } from 'src/ui/separator';
-import { useOutsideClickClose } from 'src/ui/select/hooks/useOutsideClickClose';
+import { useOutsideClickClose } from './hooks/useOutsideClickClose';
 
 import styles from './ArticleParamsForm.module.scss';
 import {
@@ -24,116 +25,90 @@ type ArticleParamsFormProps = {
 	setSettings: (data: ArticleStateType) => void;
 };
 
-export const ArticleParamsForm = (props: ArticleParamsFormProps) => {
-	const { settings, setSettings } = props;
+export const ArticleParamsForm = ({
+	settings,
+	setSettings,
+}: ArticleParamsFormProps) => {
+	const [isFormOpen, setIsFormOpen] = useState(false);
+	const [formState, setFormState] = useState<ArticleStateType>(settings);
 
-	const [isOpen, setIsOpen] = useState(false);
-	const [data, setData] = useState(settings);
-
-	const rootRef = useRef<HTMLDivElement>(null);
+	const formRef = useRef<HTMLDivElement>(null);
 
 	useOutsideClickClose({
-		isOpen: isOpen,
-		rootRef: rootRef,
-		onChange: () => {},
+		isOpen: isFormOpen,
+		rootRef: formRef,
 		onClose: () => {
-			setIsOpen(false);
+			setIsFormOpen(false);
 		},
 	});
 
-	useEffect(() => {
-		setData(settings);
-	}, [settings]);
+	const handleChange =
+		<K extends keyof ArticleStateType>(field: K) =>
+		(value: ArticleStateType[K]) => {
+			setFormState((prev) => ({ ...prev, [field]: value }));
+		};
 
-	const submitChanges = (e: React.FormEvent<HTMLFormElement>) => {
+	const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		setSettings(data);
-		setIsOpen(false);
+		setSettings(formState);
+		setIsFormOpen(false);
 	};
-	const resetFormButtonAction = () => {
-		setData(defaultArticleState);
+
+	const handleReset = () => {
+		setFormState(defaultArticleState);
 		setSettings(defaultArticleState);
 	};
 
 	return (
 		<>
 			<ArrowButton
-				isOpen={isOpen}
+				isOpen={isFormOpen}
 				onClick={() => {
-					setIsOpen(!isOpen);
+					setIsFormOpen(!isFormOpen);
 				}}
 			/>
 			<aside
-				ref={rootRef}
-				className={
-					isOpen
-						? `${styles.container_open} ${styles.container}`
-						: styles.container
-				}>
-				<form className={styles.form} onSubmit={submitChanges}>
+				ref={formRef}
+				className={clsx(styles.container, {
+					[styles.container_open]: isFormOpen,
+				})}>
+				<form
+					className={styles.form}
+					onSubmit={handleSubmit}
+					onReset={handleReset}>
 					<Text as={'h2'} size={31} weight={800} uppercase>
 						Задайте параметры
 					</Text>
 
 					<Select
 						title='шрифт'
-						selected={data.fontFamilyOption}
+						selected={formState.fontFamilyOption}
 						options={fontFamilyOptions}
-						onChange={(newFontFamily) => {
-							setData({
-								...data,
-								fontFamilyOption: newFontFamily,
-							});
-						}}></Select>
+						onChange={handleChange('fontFamilyOption')}></Select>
 					<RadioGroup
 						title={'Размер'}
 						options={fontSizeOptions}
-						selected={data.fontSizeOption}
+						selected={formState.fontSizeOption}
 						name={'fontSize'}
-						onChange={(newSize) => {
-							setData({
-								...data,
-								fontSizeOption: newSize,
-							});
-						}}></RadioGroup>
+						onChange={handleChange('fontSizeOption')}></RadioGroup>
 					<Select
 						title='цвет шрифта'
-						selected={data.fontColor}
+						selected={formState.fontColor}
 						options={fontColors}
-						onChange={(newColor) => {
-							setData({
-								...data,
-								fontColor: newColor,
-							});
-						}}></Select>
+						onChange={handleChange('fontColor')}></Select>
 					<Separator />
 					<Select
 						title='Цвет фона'
-						selected={data.backgroundColor}
+						selected={formState.backgroundColor}
 						options={backgroundColors}
-						onChange={(newColor) => {
-							setData({
-								...data,
-								backgroundColor: newColor,
-							});
-						}}></Select>
+						onChange={handleChange('backgroundColor')}></Select>
 					<Select
 						title='Ширина контента'
-						selected={data.contentWidth}
+						selected={formState.contentWidth}
 						options={contentWidthArr}
-						onChange={(newWidth) => {
-							setData({
-								...data,
-								contentWidth: newWidth,
-							});
-						}}></Select>
+						onChange={handleChange('contentWidth')}></Select>
 					<div className={styles.bottomContainer}>
-						<Button
-							title='Сбросить'
-							onClick={resetFormButtonAction}
-							htmlType='reset'
-							type='clear'
-						/>
+						<Button title='Сбросить' htmlType='reset' type='clear' />
 						<Button title='Применить' htmlType='submit' type='apply' />
 					</div>
 				</form>
